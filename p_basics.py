@@ -28,7 +28,7 @@ s=Student(name="palak",age="20",marks=100) """     #it automates type conversion
 """
 step 3-FIELD() Rules
 gt=greater than          lt=less than
-gt=greater than equal to            lt=less than equal to
+ge=greater than equal to            le=less than equal to
 class RuleStudent(BaseModel):
     name:str=Field(...,min_length=2,max_length=100)   #... means it is a required field
     age:int=Field(...,gt=0,lt=100)
@@ -67,3 +67,13 @@ class Student(BaseModel):
     
 s=Student(id="1",name="palak 1",age=20,course="python",marks=100)
 print(s.id,s.name,s.age,s.course,s.marks)
+import json
+"""
+step-7 check our real data(students.json) every student in our file willl go through the student model"""
+with open("students.json","r") as file:
+    raw=json.load(file)   #raw mein complete data aa rha 
+for student_id, info in raw.items():
+    s=Student(id=student_id,**info)  #**info means we are unpacking the dictionary and passing the key value pairs as arguments to the Student model
+      #like name="aarav",surname="sharma",age=20,course="python",marks=100
+      #in short dictionary is changed into assignment values
+    print(s.id,s.name,s.age,s.course,s.marks)

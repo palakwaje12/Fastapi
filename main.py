@@ -85,3 +85,8 @@ def paginate_students(page:int=Query(1,ge=1,description="which page u want start
 
 """
 pydantic-we use it for validation"""
+
+"""
+request body->we use it when we want to send data to the server
+post->data comes in the body(a json object sent with the request)
+when a function argument is a pydantic model then fastapi automatically converts the request body into a pydantic model object, nd if bad data then shows error 422"""
