@@ -4,8 +4,18 @@ from fastapi import FastAPI, HTTPException, Query,Path
 import json
 
 from pydantic import BaseModel, EmailStr, Field, computed_field, field_validator
+from fastapi.middleware.cors import CORSMiddleware
 #uvicorn main:app --reload
 app=FastAPI()
+#to run this app we hv to write uvicorn main:app --reload in the terminal nd new terminal open krke udhr streamlit run app.py
+# Add CORS middleware - CORS-cross origin resource sharing
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # In production, specify the exact origins
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # http methods
 # get-cannot write only displays the msg
@@ -160,6 +170,48 @@ def update_student(
     data=load_data()
     if student_id not in data:
         raise HTTPException(
-            status_code==404,
+            status_code=404,
             detail=f"student with id '{student_id}' not found"
         )
+
+    #step 1: the student as it is right now
+    existing=data[student_id]  #data["S001"]
+    existing={
+        "name": "aarav sharma",
+        "age":20,
+        "course":"python",
+        "marks":92
+    }
+
+    #step 2: only the fields the client actually sent
+    update=student_update.model_dump(exclude_unset=True)
+
+    #step 3: copy the new value on the top of old one
+    for key, value in update.items():
+        existing[key]=value
+
+    #step 4: check the final student again
+    student=Student(id=student_id,**existing)
+
+    data[student_id]=student.model_dump(exclude=["id","grade"])
+    save_data(data)
+
+    return{"message":"student updated successfully","studebt":student}
+
+#now its time to delete data
+@app.delete("/delete/{student_id}")
+def delete_student(
+    student_id:str=Path(...,description="id of the student",examples=["001"])
+):
+    data=load_data()
+    if student_id not in data:
+       raise HTTPException(
+           status_code=404,
+           detail=f"student with id '{student_id}' not found"
+    )
+
+    del data[student_id]
+    save_data(data)
+
+    return{"message":f"student '{student_id}' deleted successfully"}
+#exclude unset-> means give me only the field the client has to change and not the one which are untouched

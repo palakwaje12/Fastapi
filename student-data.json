@@ -1,54 +1,10 @@
 {
-    "001":{
-      "firstName": "Bhavik",
-      "lastName": "Taneja",
-      "fullName": "Bhavik Taneja",
-      "fatherName": "Mr. Dinesh Taneja",
-      "grades": [
-        2.3,
-        4.3,
-        5
-      ],
-      "age": 15,
-      "class": "10"
-    },
-    "002": {
-      "firstName": "Bharat",
-      "lastName": "Badera",
-      "fullName": "Bharat Badera",
-      "fatherName": "Mr. RadheShyam Badera",
-      "grades": [
-        2.1,
-        4.6,
-        5
-      ],
-      "age": 14,
-      "class": "9"
-    },
-    "003": {
-      "firstName": "Arvind",
-      "lastName": "Gaur",
-      "fullName": "Arvind Gaur",
-      "fatherName": "Mr. L. S. Gaur",
-      "grades": [
-        2.5,
-        3.3,
-        4
-      ],
-      "age": 18,
-      "class": "12"
-    },
-    "004": {
-      "firstName": "Amit",
-      "lastName": "Tek",
-      "fullName": "Amit Tek",
-      "fatherName": "Mr. A.K. Tek",
-      "grades": [
-        2,
-        4,
-        4
-      ],
-      "age": 18,
-      "class": "12"
-    }
+    "S001": {"name": "Aarav Sharma", "age": 20, "course": "Python", "marks": 92},
+    "S002": {"name": "Diya Patel", "age": 19, "course": "Data Science", "marks": 85},
+    "S003": {"name": "Rohan Mehta", "age": 22, "course": "Python", "marks": 74},
+    "S004": {"name": "Ananya Iyer", "age": 21, "course": "Web Development", "marks": 68},
+    "S005": {"name": "Kabir Singh", "age": 23, "course": "Data Science", "marks": 55},
+    "S006": {"name": "Meera Nair", "age": 20, "course": "Web Development", "marks": 97},
+    "S007": {"name": "Vikram Rao", "age": 24, "course": "Machine Learning", "marks": 81},
+    "S008": {"name": "Isha Kulkarni", "age": 19, "course": "Machine Learning", "marks": 63}
 }

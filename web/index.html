@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Management Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+  <!-- Project stylesheet -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Plotly powers the dashboard charts -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+
+<!-- app.py replaces __API_BASE_URL__ with the URL chosen in the Streamlit sidebar -->
+<body data-api-base="__API_BASE_URL__">
+  <div class="loadbar" id="loadbar" aria-hidden="true"></div>
+
+  <div class="app">
+    <!-- ============================ SIDEBAR ============================ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">🎓</div>
+        <div>
+          <div class="brand-name">Student Hub</div>
+          <div class="brand-sub">Management dashboard</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-item is-active" type="button" data-page="dashboard"><span class="nav-icon">📊</span><span>Dashboard</span></button>
+        <button class="nav-item" type="button" data-page="view"><span class="nav-icon">👨‍🎓</span><span>View Students</span></button>
+        <button class="nav-item" type="button" data-page="add"><span class="nav-icon">➕</span><span>Add Student</span></button>
+        <button class="nav-item" type="button" data-page="update"><span class="nav-icon">✏️</span><span>Update Student</span></button>
+        <button class="nav-item" type="button" data-page="delete"><span class="nav-icon">🗑️</span><span>Delete Student</span></button>
+        <button class="nav-item" type="button" data-page="pagination"><span class="nav-icon">📑</span><span>Pagination</span></button>
+        <button class="nav-item" type="button" data-page="sort"><span class="nav-icon">🔄</span><span>Sort Students</span></button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">
+          <span id="theme-icon">🌙</span><span id="theme-label">Dark mode</span>
+        </button>
+        <div class="status-card">
+          <span class="dot" data-status-dot></span>
+          <div>
+            <div id="status-text">Checking API…</div>
+            <div class="muted small" id="status-url"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============================== MAIN ============================== -->
+    <main class="main">
+      <header class="hero">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p id="page-subtitle"></p>
+        </div>
+        <span class="pill"><span class="dot" data-status-dot></span><span id="hero-status-text">Checking API…</span></span>
+      </header>
+
+      <div class="alert alert--error" id="offline-banner" role="alert" hidden>
+        The API isn't responding. Start it with <code>uvicorn main:app --reload</code> and make sure CORS is enabled for this page.
+      </div>
+
+      <!-- ---------------------------- Dashboard ---------------------------- -->
+      <section class="page" data-page-id="dashboard">
+        <div class="metrics" id="metrics">
+          <article class="metric metric--primary">
+            <div class="metric-icon">👥</div>
+            <div class="metric-value" id="m-total" data-decimals="0">0</div>
+            <div class="metric-label">Total students</div>
+          </article>
+          <article class="metric metric--secondary">
+            <div class="metric-icon">📈</div>
+            <div class="metric-value" id="m-avg" data-decimals="1">0</div>
+            <div class="metric-label">Average marks</div>
+          </article>
+          <article class="metric metric--success">
+            <div class="metric-icon">🏆</div>
+            <div class="metric-value" id="m-max" data-decimals="0">0</div>
+            <div class="metric-label">Highest marks</div>
+          </article>
+          <article class="metric metric--danger">
+            <div class="metric-icon">📉</div>
+            <div class="metric-value" id="m-min" data-decimals="0">0</div>
+            <div class="metric-label">Lowest marks</div>
+          </article>
+        </div>
+
+        <div class="charts" id="charts">
+          <div class="panel"><div class="chart" id="chart-grades"></div></div>
+          <div class="panel"><div class="chart" id="chart-courses"></div></div>
+          <div class="panel"><div class="chart" id="chart-marks"></div></div>
+          <div class="panel"><div class="chart" id="chart-scatter"></div></div>
+        </div>
+
+        <div id="dash-empty"></div>
+      </section>
+
+      <!-- --------------------------- View students --------------------------- -->
+      <section class="page" data-page-id="view" hidden>
+        <div class="toolbar">
+          <label class="field"><span>Search by ID</span>
+            <input id="v-id" type="search" placeholder="e.g. S001" autocomplete="off">
+          </label>
+          <label class="field"><span>Search by name</span>
+            <input id="v-name" type="search" placeholder="e.g. Aarav" autocomplete="off">
+          </label>
+          <button class="btn" id="v-refresh" type="button">🔄 Refresh</button>
+          <button class="btn btn--ghost" id="v-export" type="button">⬇️ Download CSV</button>
+        </div>
+        <p class="muted" id="v-count"></p>
+        <div id="v-table"></div>
+      </section>
+
+      <!-- ---------------------------- Add student ---------------------------- -->
+      <section class="page" data-page-id="add" hidden>
+        <form class="panel form" id="add-form" novalidate>
+          <div class="form-grid">
+            <label class="field"><span>Student ID</span>
+              <input name="id" type="text" placeholder="S001" autocomplete="off">
+              <small class="field-error" data-error-for="id"></small>
+            </label>
+            <label class="field"><span>Full name</span>
+              <input name="name" type="text" placeholder="Aarav Sharma" autocomplete="off">
+              <small class="field-error" data-error-for="name"></small>
+            </label>
+            <label class="field"><span>Age</span>
+              <input name="age" type="number" min="1" max="100" step="1" value="18">
+              <small class="field-error" data-error-for="age"></small>
+            </label>
+            <label class="field"><span>Course</span>
+              <input name="course" type="text" placeholder="Python" autocomplete="off">
+              <small class="field-error" data-error-for="course"></small>
+            </label>
+            <label class="field"><span>Marks</span>
+              <input name="marks" type="number" min="0" max="100" step="1" value="0">
+              <small class="field-error" data-error-for="marks"></small>
+            </label>
+            <div class="grade-preview">
+              <span class="muted">Grade preview</span>
+              <span class="badge badge--f" id="add-grade">F</span>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn" type="submit">➕ Add student</button>
+            <button class="btn btn--ghost" type="reset">Clear form</button>
+          </div>
+        </form>
+        <div id="add-result"></div>
+      </section>
+
+      <!-- --------------------------- Update student --------------------------- -->
+      <section class="page" data-page-id="update" hidden>
+        <div class="toolbar">
+          <label class="field"><span>Student ID</span>
+            <input id="u-id" type="text" placeholder="S001" autocomplete="off">
+          </label>
+          <button class="btn" id="u-fetch" type="button">🔍 Fetch student</button>
+        </div>
+        <div id="u-empty"></div>
+        <div id="u-card"></div>
+        <form class="panel form" id="update-form" novalidate hidden>
+          <div class="form-grid">
+            <label class="field"><span>Full name</span>
+              <input name="name" type="text" autocomplete="off">
+              <small class="field-error" data-error-for="name"></small>
+            </label>
+            <label class="field"><span>Age</span>
+              <input name="age" type="number" min="1" max="100" step="1">
+              <small class="field-error" data-error-for="age"></small>
+            </label>
+            <label class="field"><span>Course</span>
+              <input name="course" type="text" autocomplete="off">
+              <small class="field-error" data-error-for="course"></small>
+            </label>
+            <label class="field"><span>Marks</span>
+              <input name="marks" type="number" min="0" max="100" step="1">
+              <small class="field-error" data-error-for="marks"></small>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn" type="submit">💾 Save changes</button>
+          </div>
+        </form>
+        <div id="u-result"></div>
+      </section>
+
+      <!-- --------------------------- Delete student --------------------------- -->
+      <section class="page" data-page-id="delete" hidden>
+        <div class="toolbar">
+          <label class="field"><span>Student ID</span>
+            <input id="d-id" type="text" placeholder="S001" autocomplete="off">
+          </label>
+          <button class="btn" id="d-lookup" type="button">🔍 Look up</button>
+        </div>
+        <div id="d-empty"></div>
+        <div id="d-card"></div>
+        <div class="panel danger-zone" id="d-confirm" hidden>
+          <p class="danger-text">This permanently removes the student. It can't be undone.</p>
+          <label class="check">
+            <input type="checkbox" id="d-check">
+            <span>I understand this permanently removes the student</span>
+          </label>
+          <button class="btn btn--danger" id="d-delete" type="button" disabled>🗑️ Delete student</button>
+        </div>
+        <div id="d-result"></div>
+      </section>
+
+      <!-- ----------------------------- Pagination ----------------------------- -->
+      <section class="page" data-page-id="pagination" hidden>
+        <div class="toolbar">
+          <label class="field"><span>Page number</span>
+            <input id="p-page" type="number" min="1" step="1" value="1">
+          </label>
+          <label class="field"><span>Records per page</span>
+            <input id="p-limit" type="number" min="1" max="100" step="1" value="5">
+          </label>
+        </div>
+        <div id="p-table"></div>
+        <div class="pager">
+          <button class="btn" id="p-prev" type="button">⬅️ Previous</button>
+          <span class="muted" id="p-label"></span>
+          <button class="btn" id="p-next" type="button">Next ➡️</button>
+        </div>
+      </section>
+
+      <!-- ------------------------------- Sort ------------------------------- -->
+      <section class="page" data-page-id="sort" hidden>
+        <div class="toolbar">
+          <label class="field"><span>Sort by</span>
+            <select id="s-by">
+              <option value="age">age</option>
+              <option value="grades">grades</option>
+            </select>
+          </label>
+          <label class="field"><span>Order</span>
+            <select id="s-order">
+              <option value="asc">asc</option>
+              <option value="desc">desc</option>
+            </select>
+          </label>
+        </div>
+        <div id="s-note"></div>
+        <div id="s-table"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- ===================== Reusable fragments (cloned by app.js) ===================== -->
+  <template id="tpl-empty">
+    <div class="empty">
+      <div class="empty-icon"></div>
+      <div class="empty-title"></div>
+      <div class="empty-text"></div>
+    </div>
+  </template>
+
+  <template id="tpl-alert">
+    <div class="alert" role="alert"></div>
+  </template>
+
+  <template id="tpl-toast">
+    <div class="toast" role="status">
+      <span class="toast-icon"></span>
+      <span class="toast-msg"></span>
+    </div>
+  </template>
+
+  <template id="tpl-table">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>ID</th><th>Name</th><th>Age</th><th>Course</th><th>Marks</th><th>Grade</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </template>
+
+  <template id="tpl-student-card">
+    <div class="student-card">
+      <div><span class="k">ID</span><span class="v" data-field="id"></span></div>
+      <div><span class="k">Name</span><span class="v" data-field="name"></span></div>
+      <div><span class="k">Age</span><span class="v" data-field="age"></span></div>
+      <div><span class="k">Course</span><span class="v" data-field="course"></span></div>
+      <div><span class="k">Marks</span><span class="v" data-field="marks"></span></div>
+      <div><span class="k">Grade</span><span class="badge" data-field="grade"></span></div>
+    </div>
+  </template>
+
+  <!-- Project script -->
+  <script src="app.js"></script>
+</body>
+</html>
